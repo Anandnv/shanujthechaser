@@ -57,7 +57,7 @@ To use a different approved crop, place a transparent PNG at the same path and k
 
 ## Audio
 
-The office hum, distant and approaching footfalls, breathing, electrical ticks, door impacts, and jumpscare sting are synthesized in `src/systems/AudioManager.ts`. The chaser drone and breathing use an HRTF panner positioned at the enemy. When the pursuer comes within 4.25 world units, it can play the short Malayalam cue at `public/assets/audio/chaser-taunt.mp3` once per run; playback is capped at the first two seconds (the current file is about 1.87 seconds). The generated voice is generic and does not imitate Kalabhavan Mani. Missing or blocked audio is handled without stopping gameplay. Volume/mute controls are available in the HUD and settings screen.
+The office hum, distant and approaching footfalls, breathing, electrical ticks, door impacts, and jumpscare sting are synthesized in `src/systems/AudioManager.ts`. The chaser drone and breathing use an HRTF panner positioned at the enemy. Within 24 world units, the chaser repeatedly chants “ഫോട്ടോ അയക്ക്”; it gets louder and repeats faster as it approaches, with four quieter delayed copies adding a hall echo. At 4.25 units, the chant gives way to “പഴംപൊരി ഉണ്ടോ ചേട്ടാ” from `public/assets/audio/chaser-taunt.mp3`, once per run and capped at the first two seconds. The generated close-range voice is generic and does not imitate Kalabhavan Mani. Missing or blocked audio is handled without stopping gameplay. Volume/mute controls are available in the HUD and settings screen.
 
 ## Project layout
 

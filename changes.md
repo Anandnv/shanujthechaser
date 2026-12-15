@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-15 — Add repeating Malayalam chaser chant
+
+- Wired `photo-ayakku.mp3` to repeat within 24 world units; the pause after each line shrinks from about 4.4 seconds to 2.5 seconds and the voice grows louder as the pursuer approaches.
+- Added four delayed, quieter voice layers for a playful hall echo. At 4.25 units, the chant gives way to the existing “പഴംപൊരി ഉണ്ടോ ചേട്ടാ” cue, once per run.
+- Kept all voice playback optional and added smoke checks for proximity gain and chant cadence.
+- Verification passed: `npm run typecheck`, `npm run test`, `npm run build`, and `git diff --check`.
+
 ## 2026-12-15 — Add standalone Malayalam voice cue
 
 - Generated `public/assets/audio/photo-ayakku.mp3` with the spoken line “ഫോട്ടോ അയക്ക്”.

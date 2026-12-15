@@ -1,10 +1,30 @@
 type Coordinates = { x: number; y?: number; z: number };
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
-const TAUNT_RANGE = 4.25;
+export const CHANT_RANGE = 24;
+export const TAUNT_RANGE = 4.25;
 const TAUNT_MAX_DURATION_MS = 2000;
+const CHANT_ECHO_DELAYS_MS = [220, 470, 760, 1080] as const;
+const CHANT_ECHO_LEVELS = [0.42, 0.28, 0.18, 0.11] as const;
+const CHANT_REPEAT_FAR_SECONDS = 4.4;
+const CHANT_REPEAT_NEAR_SECONDS = 2.5;
 
-/** Procedural horror soundscape with a short optional voice cue; missing audio never blocks the run. */
+export function getChantGain(distance: number) {
+  const approach = clamp(1 - distance / CHANT_RANGE, 0, 1);
+  return 0.18 + Math.pow(approach, 1.45) * 0.82;
+}
+
+export function getChantRepeatDelay(distance: number) {
+  const approach = clamp(1 - distance / CHANT_RANGE, 0, 1);
+  return CHANT_REPEAT_FAR_SECONDS - approach * (CHANT_REPEAT_FAR_SECONDS - CHANT_REPEAT_NEAR_SECONDS);
+}
+
+function getTauntGain(distance: number) {
+  const approach = clamp(1 - distance / TAUNT_RANGE, 0, 1);
+  return 0.78 + approach * 0.22;
+}
+
+/** Procedural horror soundscape with optional, resilient Malayalam chaser voice cues. */
 export class AudioManager {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -28,6 +48,25 @@ export class AudioManager {
   private tauntPending = false;
   private tauntRequest = 0;
   private tauntFailed = false;
+  private tauntGain = 1;
+  private chantAudio: HTMLAudioElement | null = null;
+  private chantEchoAudios: HTMLAudioElement[] = [];
+  private chantEchoTimers: number[] = [];
+  private chantRepeatTimer: number | null = null;
+  private chantActive = false;
+  private chantPlaying = false;
+  private chantPending = false;
+  private chantRequest = 0;
+  private chantFailed = false;
+  private chantGain = 0.18;
+  private lastChantDistance = CHANT_RANGE;
+  private readonly handleChantEnded = () => {
+    this.chantPlaying = false;
+    this.chantPending = false;
+    if (!this.chantActive || this.isPaused || this.isMuted || this.chantFailed || this.lastChantDistance <= TAUNT_RANGE) return;
+    this.scheduleNextChant(getChantRepeatDelay(this.lastChantDistance));
+  };
+  private readonly handleChantError = () => this.failChant();
 
   private ensureContext() {
     if (this.context) return this.context;
@@ -145,12 +184,60 @@ export class AudioManager {
     try {
       const taunt = new Audio('/assets/audio/chaser-taunt.mp3');
       taunt.preload = 'auto';
-      taunt.volume = this.isMuted ? 0 : this.volume;
+      taunt.volume = this.isMuted ? 0 : this.volume * this.tauntGain;
       this.tauntAudio = taunt;
       return taunt;
     } catch {
       return null;
     }
+  }
+
+  private ensureChantAudio() {
+    if (this.chantAudio) return this.chantAudio;
+    if (typeof Audio === 'undefined') return null;
+    try {
+      const chant = new Audio('/assets/audio/photo-ayakku.mp3');
+      chant.preload = 'auto';
+      chant.volume = this.currentChantVolume();
+      chant.onended = this.handleChantEnded;
+      chant.onerror = this.handleChantError;
+      this.chantAudio = chant;
+      return chant;
+    } catch {
+      return null;
+    }
+  }
+
+  private ensureChantEchoAudio(index: number) {
+    if (this.chantEchoAudios[index]) return this.chantEchoAudios[index];
+    if (typeof Audio === 'undefined') return null;
+    try {
+      const echo = new Audio('/assets/audio/photo-ayakku.mp3');
+      echo.preload = 'auto';
+      echo.volume = 0;
+      this.chantEchoAudios[index] = echo;
+      return echo;
+    } catch {
+      return null;
+    }
+  }
+
+  private currentChantVolume() {
+    return this.isMuted ? 0 : clamp(this.volume * this.chantGain, 0, 1);
+  }
+
+  private updateChantVolume(distance: number) {
+    this.lastChantDistance = distance;
+    this.chantGain = getChantGain(distance);
+    if (this.chantAudio) this.chantAudio.volume = this.currentChantVolume();
+    this.chantEchoAudios.forEach((echo, index) => {
+      echo.volume = this.isMuted ? 0 : clamp(this.volume * this.chantGain * (CHANT_ECHO_LEVELS[index] ?? 0), 0, 1);
+    });
+  }
+
+  private updateTauntVolume(distance: number) {
+    this.tauntGain = getTauntGain(distance);
+    if (this.tauntAudio) this.tauntAudio.volume = this.isMuted ? 0 : clamp(this.volume * this.tauntGain, 0, 1);
   }
 
   private preloadTaunt() {
@@ -161,6 +248,25 @@ export class AudioManager {
     } catch {
       // The generated voice is optional; the procedural soundscape remains available.
     }
+  }
+
+  private preloadChant() {
+    const chant = this.ensureChantAudio();
+    if (!chant) return;
+    try {
+      chant.load();
+    } catch {
+      // Voice playback is optional; the procedural soundscape remains available.
+    }
+    CHANT_ECHO_DELAYS_MS.forEach((_, index) => {
+      const echo = this.ensureChantEchoAudio(index);
+      if (!echo) return;
+      try {
+        echo.load();
+      } catch {
+        // An unavailable echo layer should not affect the main chant or gameplay.
+      }
+    });
   }
 
   private stopTaunt() {
@@ -178,6 +284,153 @@ export class AudioManager {
       }
     }
     this.tauntPending = false;
+  }
+
+  private stopEchoAudio(echo: HTMLAudioElement) {
+    echo.pause();
+    try {
+      echo.currentTime = 0;
+    } catch {
+      // Seeking is best-effort when the short asset is still buffering.
+    }
+  }
+
+  private clearChantEchoTimers() {
+    this.chantEchoTimers.forEach((timer) => window.clearTimeout(timer));
+    this.chantEchoTimers = [];
+  }
+
+  private clearChantRepeatTimer() {
+    if (this.chantRepeatTimer === null) return;
+    window.clearTimeout(this.chantRepeatTimer);
+    this.chantRepeatTimer = null;
+  }
+
+  private stopChant() {
+    const hasActiveChant = this.chantActive || this.chantPending || this.chantPlaying
+      || this.chantRepeatTimer !== null || this.chantEchoTimers.length > 0;
+    this.chantActive = false;
+    if (!hasActiveChant) return;
+
+    this.chantRequest += 1;
+    this.clearChantRepeatTimer();
+    this.clearChantEchoTimers();
+    this.chantPending = false;
+    this.chantPlaying = false;
+    if (this.chantAudio) this.stopEchoAudio(this.chantAudio);
+    this.chantEchoAudios.forEach((echo) => this.stopEchoAudio(echo));
+  }
+
+  private failChant() {
+    this.chantRequest += 1;
+    this.chantFailed = true;
+    this.chantPending = false;
+    this.chantPlaying = false;
+    this.clearChantRepeatTimer();
+    this.clearChantEchoTimers();
+    if (this.chantAudio) this.stopEchoAudio(this.chantAudio);
+    this.chantEchoAudios.forEach((echo) => this.stopEchoAudio(echo));
+  }
+
+  private scheduleChantEchoes(request: number) {
+    this.clearChantEchoTimers();
+    CHANT_ECHO_DELAYS_MS.forEach((delay, index) => {
+      const timer = window.setTimeout(() => {
+        this.chantEchoTimers = this.chantEchoTimers.filter((scheduled) => scheduled !== timer);
+        if (request !== this.chantRequest || !this.chantActive || this.isPaused || this.isMuted
+          || this.chantFailed || this.lastChantDistance <= TAUNT_RANGE || this.lastChantDistance > CHANT_RANGE) return;
+        const echo = this.ensureChantEchoAudio(index);
+        if (!echo) return;
+        this.stopEchoAudio(echo);
+        echo.volume = clamp(this.volume * this.chantGain * CHANT_ECHO_LEVELS[index], 0, 1);
+        try {
+          const playback = echo.play();
+          if (playback && typeof playback.then === 'function') void playback.catch(() => undefined);
+        } catch {
+          // An unavailable echo layer should not affect the primary voice or gameplay.
+        }
+      }, delay);
+      this.chantEchoTimers.push(timer);
+    });
+  }
+
+  private scheduleNextChant(delaySeconds: number) {
+    this.clearChantRepeatTimer();
+    this.chantRepeatTimer = window.setTimeout(() => {
+      this.chantRepeatTimer = null;
+      if (!this.chantActive || this.isPaused || this.isMuted || this.chantFailed
+        || this.lastChantDistance <= TAUNT_RANGE || this.lastChantDistance > CHANT_RANGE) return;
+      this.playChant();
+    }, delaySeconds * 1000);
+  }
+
+  private playChant() {
+    if (this.isPaused || this.isMuted || !this.chantActive || this.chantPlaying || this.chantPending
+      || this.chantFailed || this.lastChantDistance <= TAUNT_RANGE || this.lastChantDistance > CHANT_RANGE) return;
+    const chant = this.ensureChantAudio();
+    if (!chant) {
+      this.failChant();
+      return;
+    }
+
+    try {
+      chant.pause();
+      try {
+        chant.currentTime = 0;
+      } catch {
+        // Starting from zero is best-effort until the small file is ready.
+      }
+      this.updateChantVolume(this.lastChantDistance);
+      this.chantPending = true;
+      const request = ++this.chantRequest;
+      this.scheduleChantEchoes(request);
+      const playback = chant.play();
+      if (playback && typeof playback.then === 'function') {
+        void playback.then(() => {
+          if (request !== this.chantRequest) return;
+          this.chantPending = false;
+          if (this.isPaused || !this.chantActive || this.lastChantDistance <= TAUNT_RANGE) {
+            this.stopChant();
+            return;
+          }
+          this.chantPlaying = !chant.ended;
+        }).catch(() => {
+          if (request !== this.chantRequest) return;
+          this.failChant();
+        });
+      } else {
+        this.chantPending = false;
+        this.chantPlaying = !chant.ended;
+      }
+    } catch {
+      this.failChant();
+    }
+  }
+
+  private updateVoiceCues(distance: number) {
+    this.updateTauntVolume(distance);
+    if (this.isPaused) {
+      this.stopChant();
+      return;
+    }
+    if (distance <= TAUNT_RANGE) {
+      this.stopChant();
+      this.playTaunt();
+      return;
+    }
+    if (this.tauntAudio && !this.tauntAudio.paused && !this.tauntAudio.ended) {
+      this.stopChant();
+      return;
+    }
+    if (distance > CHANT_RANGE) {
+      this.stopChant();
+      return;
+    }
+
+    this.chantActive = true;
+    this.updateChantVolume(distance);
+    if (this.isMuted || this.chantFailed) return;
+    if (!this.chantPlaying && !this.chantPending && this.chantRepeatTimer === null) this.playChant();
   }
 
   private limitTauntPlayback(taunt: HTMLAudioElement) {
@@ -209,7 +462,7 @@ export class AudioManager {
       } catch {
         // Starting from zero is best-effort until the small file is ready.
       }
-      taunt.volume = this.isMuted ? 0 : this.volume;
+      taunt.volume = this.isMuted ? 0 : clamp(this.volume * this.tauntGain, 0, 1);
       this.tauntPending = true;
       const request = ++this.tauntRequest;
       const playback = taunt.play();
@@ -241,11 +494,15 @@ export class AudioManager {
 
   begin() {
     this.stopTaunt();
+    this.stopChant();
     this.tauntPlayed = false;
     this.tauntFailed = false;
+    this.chantFailed = false;
+    this.lastChantDistance = CHANT_RANGE;
     this.isPaused = false;
     const context = this.ensureContext();
     this.preloadTaunt();
+    this.preloadChant();
     if (!context) return;
     this.updateMasterGain();
     void context.resume().catch(() => undefined);
@@ -258,7 +515,8 @@ export class AudioManager {
 
   setMuted(muted: boolean) {
     this.isMuted = muted;
-    if (this.tauntAudio) this.tauntAudio.volume = muted ? 0 : this.volume;
+    if (this.tauntAudio) this.tauntAudio.volume = muted ? 0 : clamp(this.volume * this.tauntGain, 0, 1);
+    this.updateChantVolume(this.lastChantDistance);
     this.updateMasterGain();
   }
 
@@ -269,7 +527,10 @@ export class AudioManager {
 
   setPaused(paused: boolean) {
     this.isPaused = paused;
-    if (paused) this.stopTaunt();
+    if (paused) {
+      this.stopTaunt();
+      this.stopChant();
+    }
     this.updateMasterGain();
   }
 
@@ -279,7 +540,8 @@ export class AudioManager {
 
   setVolume(volume: number) {
     this.volume = clamp(volume, 0, 1);
-    if (this.tauntAudio) this.tauntAudio.volume = this.isMuted ? 0 : this.volume;
+    if (this.tauntAudio) this.tauntAudio.volume = this.isMuted ? 0 : clamp(this.volume * this.tauntGain, 0, 1);
+    this.updateChantVolume(this.lastChantDistance);
     this.updateMasterGain();
   }
 
@@ -303,7 +565,7 @@ export class AudioManager {
   }
 
   update(player: Coordinates & { yaw: number }, enemy: Coordinates, distance: number, delta: number) {
-    if (distance <= TAUNT_RANGE) this.playTaunt();
+    this.updateVoiceCues(distance);
     if (!this.context) return;
     const context = this.context;
     const listener = context.listener;
@@ -428,6 +690,13 @@ export class AudioManager {
 
   dispose() {
     this.stopTaunt();
+    this.stopChant();
+    if (this.chantAudio) {
+      this.stopEchoAudio(this.chantAudio);
+      this.chantAudio.onended = null;
+      this.chantAudio.onerror = null;
+    }
+    this.chantEchoAudios.forEach((echo) => this.stopEchoAudio(echo));
     if (!this.context) return;
     try {
       void this.context.close().catch(() => undefined);

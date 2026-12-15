@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { circleOverlapsBox, moveWithCollisions } from '../src/systems/CollisionSystem';
+import { AudioManager, CHANT_RANGE, getChantGain, getChantRepeatDelay, TAUNT_RANGE } from '../src/systems/AudioManager';
 import { createGameState, createEmptyInput, updateGame } from '../src/systems/GameManager';
 import { cellToWorld, createOfficeMap, worldToCell } from '../src/systems/OfficeMap';
 import { findPath } from '../src/systems/Pathfinding';
@@ -66,6 +67,13 @@ for (let frame = 0; frame < 10; frame += 1) updateGame(mouseLookState, map, mous
 assert(Math.abs(mouseLookState.player.yaw - 120 * mouseLookInput.lookSensitivity) < 0.001, 'smoothed mouse-look should preserve total horizontal rotation');
 assert(Math.abs(mouseLookState.player.pitch + 30 * mouseLookInput.lookSensitivity) < 0.001, 'smoothed mouse-look should preserve total vertical rotation');
 
+const distantChantGain = getChantGain(CHANT_RANGE);
+const nearChantGain = getChantGain(TAUNT_RANGE + 0.1);
+assert(CHANT_RANGE > TAUNT_RANGE, 'the repeated chant should be heard before the close-range taunt');
+assert(nearChantGain > distantChantGain, 'the chant should get louder as the pursuer approaches');
+assert(getChantRepeatDelay(TAUNT_RANGE + 0.1) < getChantRepeatDelay(CHANT_RANGE), 'the chant should repeat more frequently at closer range');
+assert(getChantGain(CHANT_RANGE + 20) === distantChantGain, 'chant gain should remain safely clamped outside its audible range');
+
 const chaseState = createGameState(map);
 const stillInput = createEmptyInput();
 let caught = false;
@@ -120,4 +128,93 @@ assert.equal(resetState.enemy.x, map.enemySpawn.x);
 const occupied = map.colliders.find((collider) => circleOverlapsBox(collider.minX, collider.minZ, 0.5, collider));
 assert(occupied, 'the office should provide collision geometry for walls and props');
 
+async function verifyVoicePlayback() {
+  class MockAudio {
+    static instances: MockAudio[] = [];
+    src: string;
+    volume = 1;
+    currentTime = 0;
+    paused = true;
+    ended = false;
+    preload = 'auto';
+    playCount = 0;
+    onended: ((event: Event) => void) | null = null;
+    onerror: ((event: Event) => void) | null = null;
+
+    constructor(src: string) {
+      this.src = src;
+      MockAudio.instances.push(this);
+    }
+
+    load() {}
+    pause() { this.paused = true; }
+    play() {
+      this.playCount += 1;
+      this.paused = false;
+      this.ended = false;
+      return Promise.resolve();
+    }
+  }
+
+  const globals = globalThis as unknown as Record<string, unknown>;
+  const originalAudio = globals.Audio;
+  const originalWindow = globals.window;
+  const scheduled = new Map<number, { callback: () => void; delay: number }>();
+  let nextTimer = 0;
+  globals.Audio = MockAudio;
+  globals.window = {
+    setTimeout: (callback: () => void, delay = 0) => {
+      const id = ++nextTimer;
+      scheduled.set(id, { callback, delay });
+      return id;
+    },
+    clearTimeout: (id: number) => scheduled.delete(id),
+  };
+
+  const audio = new AudioManager();
+  try {
+    audio.setPaused(false);
+    const player = { x: 0, y: 0, z: 0, yaw: 0 };
+    audio.update(player, { x: 20, z: 0 }, 20, 1 / 60);
+    const chant = MockAudio.instances.find((item) => item.src.endsWith('photo-ayakku.mp3'));
+    assert(chant, 'the chaser should load the repeated Malayalam chant in range');
+    assert.equal(chant.playCount, 1, 'the first chant should start as soon as the chaser enters range');
+    const farVolume = chant.volume;
+
+    await Promise.resolve();
+    audio.update(player, { x: 8, z: 0 }, 8, 1 / 60);
+    assert(chant.volume > farVolume, 'the active chant volume should rise while the chaser approaches');
+    const firstEchoTimer = [...scheduled.entries()].find(([, timer]) => timer.delay === 220);
+    assert(firstEchoTimer, 'a delayed hall-echo layer should be scheduled for each chant');
+    scheduled.delete(firstEchoTimer[0]);
+    firstEchoTimer[1].callback();
+    const firstEcho = MockAudio.instances.find((item) => item !== chant && item.src.endsWith('photo-ayakku.mp3'));
+    assert.equal(firstEcho?.playCount, 1, 'a quieter delayed copy should play as a hall echo');
+    assert(firstEcho && firstEcho.volume < chant.volume, 'the echo should trail the main voice at a lower level');
+    chant.ended = true;
+    chant.paused = true;
+    chant.onended?.(new Event('ended'));
+    assert([...scheduled.values()].some(({ delay }) => Math.abs(delay - getChantRepeatDelay(8) * 1000) < 1), 'the next chant should use the closer-range repeat delay');
+
+    audio.update(player, { x: 4, z: 0 }, 4, 1 / 60);
+    const closeTaunt = MockAudio.instances.find((item) => item.src.endsWith('chaser-taunt.mp3'));
+    assert.equal(chant.paused, true, 'the chant and its pending echoes should stop at close range');
+    assert.equal(closeTaunt?.playCount, 1, 'the close-range Malayalam taunt should take over');
+    assert.equal(scheduled.size, 0, 'close-range takeover should clear pending chant and echo timers');
+
+    await Promise.resolve();
+    audio.update(player, { x: 4, z: 0 }, 4, 1 / 60);
+    assert.equal(closeTaunt?.playCount, 1, 'the close-range taunt should only play once per run');
+    audio.setPaused(true);
+    assert.equal(scheduled.size, 0, 'pausing should clean up voice timers');
+  } finally {
+    audio.dispose();
+    if (originalAudio === undefined) delete globals.Audio;
+    else globals.Audio = originalAudio;
+    if (originalWindow === undefined) delete globals.window;
+    else globals.window = originalWindow;
+  }
+}
+
+await verifyVoicePlayback();
 console.log(`Smoke checks passed: ${map.boxes.length} scene boxes, ${map.colliders.length} solid colliders, ${route.length}-tile route, AI catch at ${chaseState.elapsed.toFixed(1)}s.`);
