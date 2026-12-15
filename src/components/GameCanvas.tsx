@@ -31,7 +31,7 @@ export function GameCanvas({ map, runtime, input, active, difficulty, audio, can
         onCreated={({ gl, camera }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.05;
+          gl.toneMappingExposure = 1.2;
           const canvas = gl.domElement;
           canvas.tabIndex = 0;
           canvas.style.touchAction = 'none';

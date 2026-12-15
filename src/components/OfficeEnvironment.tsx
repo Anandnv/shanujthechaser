@@ -54,7 +54,7 @@ function FlickeringLights({ positions }: { positions: Array<[number, number, num
       if (!light) return;
       const wave = Math.sin(time * (5.4 + index * 0.27) + index * 2.13);
       const flicker = wave > 0.984 && ((Math.floor(time * 1.6) + index) % 3 === 0) ? 0.12 : 1;
-      light.intensity = (0.82 + (Math.sin(time * 0.55 + index) + 1) * 0.12) * flicker;
+      light.intensity = (0.94 + (Math.sin(time * 0.55 + index) + 1) * 0.16) * flicker;
     });
   });
   return (
@@ -65,9 +65,9 @@ function FlickeringLights({ positions }: { positions: Array<[number, number, num
           ref={(light) => { lights.current[index] = light; }}
           position={position}
           color={index % 3 === 0 ? '#d2e0bd' : '#d9d8b7'}
-          intensity={0.92}
-          distance={15}
-          decay={1.8}
+          intensity={1.2}
+          distance={19}
+          decay={1.55}
         />
       ))}
     </>
@@ -80,14 +80,21 @@ export function OfficeEnvironment({ map }: { map: OfficeMap }) {
     for (const layer of LAYERS) output[layer] = buildGeometry(map.boxes.filter((box) => box.layer === layer));
     return output;
   }, [map]);
+  const lightingPositions = useMemo(() => {
+    const count = Math.min(14, map.lightPoints.length);
+    if (count <= 1) return map.lightPoints.slice(0, count);
+    return Array.from({ length: count }, (_, index) =>
+      map.lightPoints[Math.round(index * (map.lightPoints.length - 1) / (count - 1))],
+    );
+  }, [map]);
 
   return (
     <>
       <color attach="background" args={['#111916']} />
       <fog attach="fog" args={['#111916', 16, 96]} />
-      <ambientLight color="#a3ad8d" intensity={0.56} />
-      <directionalLight position={[7, 12, 9]} color="#dbd4aa" intensity={0.56} castShadow shadow-mapSize-width={512} shadow-mapSize-height={512} />
-      <FlickeringLights positions={map.lightPoints.slice(0, 14)} />
+      <ambientLight color="#c1d0bb" intensity={0.88} />
+      <directionalLight position={[7, 12, 9]} color="#fff0d4" intensity={0.84} castShadow shadow-mapSize-width={512} shadow-mapSize-height={512} />
+      <FlickeringLights positions={lightingPositions} />
 
       <mesh geometry={geometries.floor} receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.94} metalness={0.02} />
@@ -105,7 +112,7 @@ export function OfficeEnvironment({ map }: { map: OfficeMap }) {
         <meshStandardMaterial vertexColors roughness={0.78} metalness={0.08} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={geometries.fixture}>
-        <meshStandardMaterial vertexColors emissive="#b6c8a5" emissiveIntensity={0.45} roughness={0.36} />
+        <meshStandardMaterial vertexColors emissive="#d0e7b8" emissiveIntensity={0.72} roughness={0.36} />
       </mesh>
       <mesh geometry={geometries.glow}>
         <meshBasicMaterial vertexColors toneMapped={false} />

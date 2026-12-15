@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCw, Smartphone } from 'lucide-react';
 import { DesktopControls } from './components/DesktopControls';
 import { GameMenu, type Screen } from './components/GameMenu';
 import { HUD } from './components/HUD';
@@ -50,20 +49,11 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [sensitivity, setSensitivity] = useState(0.0022);
   const [isTouch, setIsTouch] = useState(false);
-  const [portrait, setPortrait] = useState(false);
   const [pointerLocked, setPointerLocked] = useState(false);
 
   useEffect(() => {
     const touchDevice = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
     setIsTouch(touchDevice);
-    const updateOrientation = () => setPortrait(window.matchMedia('(orientation: portrait)').matches);
-    updateOrientation();
-    window.addEventListener('resize', updateOrientation);
-    window.addEventListener('orientationchange', updateOrientation);
-    return () => {
-      window.removeEventListener('resize', updateOrientation);
-      window.removeEventListener('orientationchange', updateOrientation);
-    };
   }, []);
 
   useEffect(() => {
@@ -159,7 +149,6 @@ export default function App() {
 
   const sceneActive = screen === 'playing' || screen === 'jumpscare';
   const showScene = screen !== 'menu' && screen !== 'instructions' && screen !== 'settings';
-  const showRotatePrompt = isTouch && portrait && (screen === 'playing' || screen === 'paused');
 
   return (
     <main className={`game-root ${sceneActive ? 'is-live' : ''} ${screen === 'jumpscare' ? 'is-scare' : ''}`}>
@@ -212,15 +201,6 @@ export default function App() {
         onPause={pauseRun}
         onResume={resumeRun}
       />
-
-      {showRotatePrompt && (
-        <div className="rotate-prompt" role="status">
-          <div className="rotate-phone"><Smartphone size={30} /><RotateCw size={18} /></div>
-          <strong>TURN YOUR PHONE</strong>
-          <span>Landscape makes the office much easier to escape.</span>
-          <button onClick={() => setPortrait(false)}>PLAY ANYWAY</button>
-        </div>
-      )}
 
       <GameMenu
         screen={screen}

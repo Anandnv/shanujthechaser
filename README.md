@@ -32,9 +32,9 @@ Vite is configured to bind on `0.0.0.0` for the hosted preview. No backend, API 
 
 ### Mobile
 
-- Rotate to **landscape** for the intended layout; the game can be continued in portrait.
+- **Portrait and landscape are both playable.** Touch controls resize and reposition for the viewport and safe areas.
 - Bottom-left virtual stick — move
-- Swipe the right side — look around
+- Swipe the open right side — look around
 - Hold **Sprint** — run; tap **Jump** — jump
 - Pause from the on-screen button
 
@@ -43,7 +43,7 @@ Movement and camera touch input are independent, so the stick and look swipe can
 ## Gameplay
 
 - Select **Normal**, **Hard**, or **Nightmare** before starting.
-- Explore connected office wings, a long central corridor, meeting spaces, server/records areas, reception, elevators, windows, workstations, furniture, and a stairwell.
+- Explore connected office wings, a long central corridor, meeting spaces, server/records areas, reception, elevators, windows, workstations, furniture, and a stairwell. Ceiling fixtures and evenly distributed fill lights keep rooms readable without losing the horror atmosphere.
 - The pursuer follows an A* route with both blocked-cell and swept-collider edge checks, and replans as you move. Player and pursuer collide with walls and furniture; the enemy does not teleport.
 - Walk to recover stamina. Sprint bursts create space, but the chaser accelerates with distance and elapsed time.
 - Survival time is saved as a local best in `localStorage`. Restart resets the player, enemy, timer and stamina without refreshing the page.

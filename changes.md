@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-15 — Portrait mobile and lighting update
+
+- Removed the landscape-only rotation overlay so touch gameplay starts and continues in portrait orientation.
+- Reworked the mobile joystick and action cluster to scale with available viewport size, keep the stick response proportional to its actual bounds, and respect device safe areas. Repositioned HUD and look zones for portrait and short landscape screens.
+- Increased ambient, directional, ceiling-fixture, and point lighting; distributed the limited set of point lights across rooms and hallways and raised scene exposure for better visibility.
+- Updated mobile setup notes and README feature details.
+- Verification passed: `npm run typecheck`, `npm run test`, and `npm run build`.
+
 ## 2026-12-15 — Chase, performance, and audio refinement
 
 - Removed a raised decorative panel from the collision set and made A* validate swept-collider clearance on each grid edge, preventing routes from cutting through thin obstacles or leaving the pursuer stuck.

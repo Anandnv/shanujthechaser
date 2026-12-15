@@ -18,22 +18,32 @@ interface PointerPosition {
   originY: number;
 }
 
+interface JoystickPointer extends PointerPosition {
+  maxRadius: number;
+}
+
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 export function MobileControls({ visible, paused, input, onPause, onResume }: MobileControlsProps) {
-  const joystickPointer = useRef<PointerPosition | null>(null);
+  const joystickPointer = useRef<JoystickPointer | null>(null);
   const lookPointer = useRef<PointerPosition | null>(null);
   const [stick, setStick] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
-    if (!visible) {
+    if (!visible || paused) {
       input.current.moveX = 0;
       input.current.moveY = 0;
       input.current.sprint = false;
-      return;
+      input.current.jump = false;
+      input.current.lookX = 0;
+      input.current.lookY = 0;
+      joystickPointer.current = null;
+      lookPointer.current = null;
+      setStick({ x: 0, y: 0 });
+      if (!visible) return;
     }
     input.current.lookSensitivity = 0.0052;
-  }, [input, visible]);
+  }, [input, paused, visible]);
 
   const startJoystick = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse') return;
@@ -41,7 +51,8 @@ export function MobileControls({ visible, paused, input, onPause, onResume }: Mo
     const bounds = event.currentTarget.getBoundingClientRect();
     const originX = bounds.left + bounds.width / 2;
     const originY = bounds.top + bounds.height / 2;
-    joystickPointer.current = { id: event.pointerId, x: originX, y: originY, originX, originY };
+    const maxRadius = Math.min(bounds.width, bounds.height) * 0.29;
+    joystickPointer.current = { id: event.pointerId, x: originX, y: originY, originX, originY, maxRadius };
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Older mobile browsers may omit capture. */ }
     moveJoystick(event.clientX, event.clientY);
   };
@@ -51,7 +62,7 @@ export function MobileControls({ visible, paused, input, onPause, onResume }: Mo
     if (!pointer) return;
     const dx = clientX - pointer.originX;
     const dy = clientY - pointer.originY;
-    const maxRadius = 46;
+    const maxRadius = pointer.maxRadius;
     const length = Math.hypot(dx, dy);
     const ratio = length > maxRadius ? maxRadius / length : 1;
     const x = dx * ratio;

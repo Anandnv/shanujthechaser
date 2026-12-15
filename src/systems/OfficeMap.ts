@@ -158,9 +158,11 @@ export function createOfficeMap(): OfficeMap {
       if (!missingPanel) {
         addBox('ceiling', point.x, 3.67, point.z, CELL_SIZE - 0.03, 0.22, CELL_SIZE - 0.03, hall ? 0x394340 : 0x555b53);
       }
-      if ((hall && (x + z) % 3 === 0) || (!hall && (x * 3 + z * 5) % 13 === 0)) {
+      const hasFixture = (hall && (x + z) % 3 === 0) || (!hall && (x * 3 + z * 5) % 13 === 0);
+      if (hasFixture) {
         const fixtureLength = hall ? 1.75 : 1.45;
         addBox('fixture', point.x, 3.48, point.z, fixtureLength, 0.07, 0.36, 0xd5e5be);
+        if (!hall) lightPoints.push([point.x, 2.75, point.z]);
       }
       if (hall && (x + z) % 10 === 0) lightPoints.push([point.x, 2.75, point.z]);
     }
