@@ -86,8 +86,8 @@ export function OfficeEnvironment({ map }: { map: OfficeMap }) {
       <color attach="background" args={['#111916']} />
       <fog attach="fog" args={['#111916', 16, 96]} />
       <ambientLight color="#a3ad8d" intensity={0.56} />
-      <directionalLight position={[7, 12, 9]} color="#dbd4aa" intensity={0.56} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
-      <FlickeringLights positions={map.lightPoints.slice(0, 18)} />
+      <directionalLight position={[7, 12, 9]} color="#dbd4aa" intensity={0.56} castShadow shadow-mapSize-width={512} shadow-mapSize-height={512} />
+      <FlickeringLights positions={map.lightPoints.slice(0, 14)} />
 
       <mesh geometry={geometries.floor} receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.94} metalness={0.02} />

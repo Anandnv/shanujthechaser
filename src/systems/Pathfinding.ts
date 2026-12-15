@@ -8,6 +8,8 @@ export interface NavigationGrid {
   height: number;
   walkable: Uint8Array;
   blocked: Uint8Array;
+  /** Optional physical edge check keeps grid routes from cutting through narrow colliders. */
+  canTraverse?: (from: GridPoint, to: GridPoint) => boolean;
 }
 
 const DIRECTIONS: ReadonlyArray<readonly [number, number]> = [
@@ -119,6 +121,7 @@ export function findPath(grid: NavigationGrid, from: GridPoint, to: GridPoint): 
       if (nextX < 0 || nextZ < 0 || nextX >= grid.width || nextZ >= grid.height) continue;
       const nextId = indexOf(grid, nextX, nextZ);
       if (!grid.walkable[nextId] || grid.blocked[nextId] || closed[nextId]) continue;
+      if (grid.canTraverse && !grid.canTraverse({ x, z }, { x: nextX, z: nextZ })) continue;
       const nextCost = costs[current.id] + 1;
       if (nextCost >= costs[nextId]) continue;
       costs[nextId] = nextCost;

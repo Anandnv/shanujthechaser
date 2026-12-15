@@ -1,8 +1,10 @@
 type Coordinates = { x: number; y?: number; z: number };
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+const TAUNT_RANGE = 4.25;
+const TAUNT_MAX_DURATION_MS = 2000;
 
-/** Small procedural horror soundscape. Every sound is synthesized, so absent audio files are never a runtime dependency. */
+/** Procedural horror soundscape with a short optional voice cue; missing audio never blocks the run. */
 export class AudioManager {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -20,6 +22,12 @@ export class AudioManager {
   private sparkClock = 8;
   private lastProximity = 0;
   private started = false;
+  private tauntAudio: HTMLAudioElement | null = null;
+  private tauntStopTimer: number | null = null;
+  private tauntPlayed = false;
+  private tauntPending = false;
+  private tauntRequest = 0;
+  private tauntFailed = false;
 
   private ensureContext() {
     if (this.context) return this.context;
@@ -131,10 +139,114 @@ export class AudioManager {
     this.breathPanner = breathPanner;
   }
 
+  private ensureTauntAudio() {
+    if (this.tauntAudio) return this.tauntAudio;
+    if (typeof Audio === 'undefined') return null;
+    try {
+      const taunt = new Audio('/assets/audio/chaser-taunt.mp3');
+      taunt.preload = 'auto';
+      taunt.volume = this.isMuted ? 0 : this.volume;
+      this.tauntAudio = taunt;
+      return taunt;
+    } catch {
+      return null;
+    }
+  }
+
+  private preloadTaunt() {
+    const taunt = this.ensureTauntAudio();
+    if (!taunt) return;
+    try {
+      taunt.load();
+    } catch {
+      // The generated voice is optional; the procedural soundscape remains available.
+    }
+  }
+
+  private stopTaunt() {
+    this.tauntRequest += 1;
+    if (this.tauntStopTimer !== null) {
+      window.clearTimeout(this.tauntStopTimer);
+      this.tauntStopTimer = null;
+    }
+    if (this.tauntAudio) {
+      this.tauntAudio.pause();
+      try {
+        this.tauntAudio.currentTime = 0;
+      } catch {
+        // The media may not have loaded far enough to seek yet.
+      }
+    }
+    this.tauntPending = false;
+  }
+
+  private limitTauntPlayback(taunt: HTMLAudioElement) {
+    this.tauntStopTimer = window.setTimeout(() => {
+      if (this.tauntAudio === taunt) {
+        taunt.pause();
+        try {
+          taunt.currentTime = 0;
+        } catch {
+          // Seeking is best-effort when the browser is still buffering.
+        }
+      }
+      this.tauntStopTimer = null;
+    }, TAUNT_MAX_DURATION_MS);
+  }
+
+  private playTaunt() {
+    if (this.isPaused || this.isMuted || this.tauntPlayed || this.tauntPending || this.tauntFailed) return;
+    const taunt = this.ensureTauntAudio();
+    if (!taunt) {
+      this.tauntFailed = true;
+      return;
+    }
+
+    try {
+      taunt.pause();
+      try {
+        taunt.currentTime = 0;
+      } catch {
+        // Starting from zero is best-effort until the small file is ready.
+      }
+      taunt.volume = this.isMuted ? 0 : this.volume;
+      this.tauntPending = true;
+      const request = ++this.tauntRequest;
+      const playback = taunt.play();
+      if (playback && typeof playback.then === 'function') {
+        void playback.then(() => {
+          if (request !== this.tauntRequest) return;
+          this.tauntPending = false;
+          if (this.isPaused) {
+            this.stopTaunt();
+            return;
+          }
+          this.tauntPlayed = true;
+          this.limitTauntPlayback(taunt);
+        }).catch(() => {
+          if (request !== this.tauntRequest) return;
+          this.tauntPending = false;
+          if (!this.isPaused) this.tauntFailed = true;
+        });
+      } else {
+        this.tauntPending = false;
+        this.tauntPlayed = true;
+        this.limitTauntPlayback(taunt);
+      }
+    } catch {
+      this.tauntPending = false;
+      this.tauntFailed = true;
+    }
+  }
+
   begin() {
-    const context = this.ensureContext();
-    if (!context) return;
+    this.stopTaunt();
+    this.tauntPlayed = false;
+    this.tauntFailed = false;
     this.isPaused = false;
+    const context = this.ensureContext();
+    this.preloadTaunt();
+    if (!context) return;
     this.updateMasterGain();
     void context.resume().catch(() => undefined);
     if (!this.started) {
@@ -146,6 +258,7 @@ export class AudioManager {
 
   setMuted(muted: boolean) {
     this.isMuted = muted;
+    if (this.tauntAudio) this.tauntAudio.volume = muted ? 0 : this.volume;
     this.updateMasterGain();
   }
 
@@ -156,6 +269,7 @@ export class AudioManager {
 
   setPaused(paused: boolean) {
     this.isPaused = paused;
+    if (paused) this.stopTaunt();
     this.updateMasterGain();
   }
 
@@ -165,6 +279,7 @@ export class AudioManager {
 
   setVolume(volume: number) {
     this.volume = clamp(volume, 0, 1);
+    if (this.tauntAudio) this.tauntAudio.volume = this.isMuted ? 0 : this.volume;
     this.updateMasterGain();
   }
 
@@ -188,6 +303,7 @@ export class AudioManager {
   }
 
   update(player: Coordinates & { yaw: number }, enemy: Coordinates, distance: number, delta: number) {
+    if (distance <= TAUNT_RANGE) this.playTaunt();
     if (!this.context) return;
     const context = this.context;
     const listener = context.listener;
@@ -311,6 +427,7 @@ export class AudioManager {
   }
 
   dispose() {
+    this.stopTaunt();
     if (!this.context) return;
     try {
       void this.context.close().catch(() => undefined);

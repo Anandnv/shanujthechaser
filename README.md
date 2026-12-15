@@ -44,7 +44,7 @@ Movement and camera touch input are independent, so the stick and look swipe can
 
 - Select **Normal**, **Hard**, or **Nightmare** before starting.
 - Explore connected office wings, a long central corridor, meeting spaces, server/records areas, reception, elevators, windows, workstations, furniture, and a stairwell.
-- The pursuer follows a grid A* route and replans as you move. Player and pursuer both collide with walls and furniture; the enemy does not teleport.
+- The pursuer follows an A* route with both blocked-cell and swept-collider edge checks, and replans as you move. Player and pursuer collide with walls and furniture; the enemy does not teleport.
 - Walk to recover stamina. Sprint bursts create space, but the chaser accelerates with distance and elapsed time.
 - Survival time is saved as a local best in `localStorage`. Restart resets the player, enemy, timer and stamina without refreshing the page.
 - The caught sequence brings the photographed face close, shakes/desaturates the scene, plays a generated stinger and then shows survival time plus a restart/main-menu choice.
@@ -57,7 +57,7 @@ To use a different approved crop, place a transparent PNG at the same path and k
 
 ## Audio
 
-No audio files were supplied. The soundscape is synthesized in `src/systems/AudioManager.ts` using Web Audio: low office hum, distant and approaching footfalls, breathing, electrical ticks, door impacts, and a jumpscare sting. The chaser drone and breathing use an HRTF panner positioned at the enemy, so sound direction follows the chase. Missing or blocked Web Audio is caught safely; the gameplay still runs. The volume/mute controls are available in the HUD and settings screen. `public/assets/audio/README.md` documents where future replaceable recordings can go.
+The office hum, distant and approaching footfalls, breathing, electrical ticks, door impacts, and jumpscare sting are synthesized in `src/systems/AudioManager.ts`. The chaser drone and breathing use an HRTF panner positioned at the enemy. When the pursuer comes within 4.25 world units, it can play the short Malayalam cue at `public/assets/audio/chaser-taunt.mp3` once per run; playback is capped at the first two seconds (the current file is about 1.87 seconds). The generated voice is generic and does not imitate Kalabhavan Mani. Missing or blocked audio is handled without stopping gameplay. Volume/mute controls are available in the HUD and settings screen.
 
 ## Project layout
 

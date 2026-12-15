@@ -1,5 +1,5 @@
 import { moveWithCollisions } from './CollisionSystem';
-import { cellToWorld, worldToCell, type OfficeMap } from './OfficeMap';
+import { cellToWorld, ENEMY_COLLISION_RADIUS, worldToCell, type OfficeMap } from './OfficeMap';
 import { findPath } from './Pathfinding';
 
 export type Difficulty = 'normal' | 'hard' | 'nightmare';
@@ -242,7 +242,7 @@ export function updateGame(state: GameState, map: OfficeMap, input: GameInput, d
       enemy.z,
       (enemyDirectionX / enemyDirectionLength) * enemy.speed * dt,
       (enemyDirectionZ / enemyDirectionLength) * enemy.speed * dt,
-      0.42,
+      ENEMY_COLLISION_RADIUS,
       map.colliders,
     );
     enemy.x = enemyMove.x;

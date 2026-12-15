@@ -1,4 +1,4 @@
-import type { NavigationGrid } from './Pathfinding';
+import type { GridPoint, NavigationGrid } from './Pathfinding';
 
 export type WorldLayer = 'floor' | 'wall' | 'trim' | 'glass' | 'ceiling' | 'fixture' | 'furniture' | 'glow' | 'skyline';
 
@@ -30,6 +30,7 @@ export interface FloorTile {
 }
 
 export interface OfficeMap extends NavigationGrid {
+  canTraverse: NonNullable<NavigationGrid['canTraverse']>;
   cellSize: number;
   boxes: WorldBox[];
   colliders: Collider[];
@@ -42,6 +43,7 @@ export interface OfficeMap extends NavigationGrid {
 export const OFFICE_WIDTH = 32;
 export const OFFICE_HEIGHT = 28;
 export const CELL_SIZE = 4;
+export const ENEMY_COLLISION_RADIUS = 0.42;
 
 const HALL_ROWS = new Set([7, 14, 21]);
 const ROOMS = [
@@ -336,7 +338,7 @@ export function createOfficeMap(): OfficeMap {
   for (const z of [7, 14, 21]) {
     const point = cellToWorld(15, z);
     addBox('glow', point.x + 2.8, 2.84, point.z, 0.08, 0.34, 1.12, 0x2b8b72);
-    addBox('furniture', point.x - 5.0, 2.55, point.z + 0.3, 0.22, 0.55, 0.38, 0x5b4740, true);
+    addBox('furniture', point.x - 5.0, 2.55, point.z + 0.3, 0.22, 0.55, 0.38, 0x5b4740);
   }
 
   // Compute a lightweight navigation mask from the same solid boxes used by player/enemy collision.
@@ -355,6 +357,29 @@ export function createOfficeMap(): OfficeMap {
     }
   }
 
+  // A* edges use the same swept-radius clearance as the enemy collider. This prevents
+  // a valid-looking center-to-center grid step from clipping through a thin prop.
+  const canTraverse = (from: GridPoint, to: GridPoint) => {
+    if (Math.abs(from.x - to.x) + Math.abs(from.z - to.z) !== 1) return false;
+    const start = cellToWorld(from.x, from.z);
+    const end = cellToWorld(to.x, to.z);
+    return !colliders.some((collider) => {
+      if (from.z === to.z) {
+        const minX = Math.min(start.x, end.x) - ENEMY_COLLISION_RADIUS;
+        const maxX = Math.max(start.x, end.x) + ENEMY_COLLISION_RADIUS;
+        return maxX > collider.minX && minX < collider.maxX
+          && start.z + ENEMY_COLLISION_RADIUS > collider.minZ
+          && start.z - ENEMY_COLLISION_RADIUS < collider.maxZ;
+      }
+      const minZ = Math.min(start.z, end.z) - ENEMY_COLLISION_RADIUS;
+      const maxZ = Math.max(start.z, end.z) + ENEMY_COLLISION_RADIUS;
+      return start.x + ENEMY_COLLISION_RADIUS > collider.minX
+        && start.x - ENEMY_COLLISION_RADIUS < collider.maxX
+        && maxZ > collider.minZ
+        && minZ < collider.maxZ;
+    });
+  };
+
   // Spawn in a broad corridor. The pursuer starts in the north wing and has to path through the building.
   const playerSpawn = cellToWorld(15, 20);
   const enemySpawn = cellToWorld(15, 5);
@@ -364,6 +389,7 @@ export function createOfficeMap(): OfficeMap {
     height: OFFICE_HEIGHT,
     walkable,
     blocked,
+    canTraverse,
     cellSize: CELL_SIZE,
     boxes,
     colliders,

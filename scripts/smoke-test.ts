@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { circleOverlapsBox, moveWithCollisions } from '../src/systems/CollisionSystem';
 import { createGameState, createEmptyInput, updateGame } from '../src/systems/GameManager';
-import { createOfficeMap, worldToCell } from '../src/systems/OfficeMap';
+import { cellToWorld, createOfficeMap, worldToCell } from '../src/systems/OfficeMap';
 import { findPath } from '../src/systems/Pathfinding';
 
 const map = createOfficeMap();
@@ -17,6 +17,19 @@ for (const cell of route) {
 const wingRoute = findPath(map, start, { x: 24, z: 9 });
 assert(wingRoute.length > Math.abs(start.x - 24) + Math.abs(start.z - 9), 'A* should detour around a glass partition / furniture in an office wing');
 assert(wingRoute.every((cell) => map.blocked[cell.z * map.width + cell.x] === 0), 'wing route must avoid solid cells');
+assert(route.slice(1).every((cell, index) => map.canTraverse(route[index], cell)), 'every enemy route edge must clear the swept collision radius');
+
+const edgeAwareGrid = {
+  width: 3,
+  height: 2,
+  walkable: new Uint8Array(6).fill(1),
+  blocked: new Uint8Array(6),
+  canTraverse: (from: { x: number; z: number }, to: { x: number; z: number }) => !(from.x === 0 && from.z === 0 && to.x === 1 && to.z === 0)
+    && !(from.x === 1 && from.z === 0 && to.x === 0 && to.z === 0),
+};
+const edgeDetour = findPath(edgeAwareGrid, { x: 0, z: 0 }, { x: 2, z: 0 });
+assert.equal(edgeDetour.length, 5, 'A* should detour around a blocked physical edge even when both endpoint cells are open');
+assert(edgeDetour.slice(1).every((cell, index) => edgeAwareGrid.canTraverse(edgeDetour[index], cell)), 'A* must only return traversable edges');
 
 const northWallTest = moveWithCollisions(map.playerSpawn.x, map.playerSpawn.z, 0, -180, 0.34, map.colliders);
 assert(northWallTest.z < map.playerSpawn.z - 20, 'player should be able to move down the corridor');
@@ -70,6 +83,20 @@ for (const difficulty of ['hard', 'nightmare'] as const) {
   hardTimes.push(harderRun.elapsed);
 }
 assert(hardTimes[0] < chaseState.elapsed && hardTimes[1] < hardTimes[0], 'higher difficulty should catch a stationary player sooner');
+
+// Regression targets from the north, east, and lower office wings where the pursuer used to snag on props.
+for (const [x, z] of [[5, 3], [8, 10], [5, 17], [12, 11]] as const) {
+  const target = cellToWorld(x, z);
+  const targetState = createGameState(map);
+  const targetInput = createEmptyInput();
+  targetState.player.x = target.x;
+  targetState.player.z = target.z;
+  for (let frame = 0; frame < 60 * 40 && targetState.status === 'playing'; frame += 1) {
+    updateGame(targetState, map, targetInput, 'normal', 1 / 60);
+  }
+  assert.equal(targetState.status, 'scare', `enemy must navigate to stationary player at office cell ${x},${z}`);
+  assert(targetState.elapsed < 40, `enemy should reach office cell ${x},${z} without stalling`);
+}
 
 const resetState = createGameState(map);
 assert.equal(resetState.status, 'playing');

@@ -25,7 +25,7 @@ export function GameCanvas({ map, runtime, input, active, difficulty, audio, can
     <div className="scene-canvas" aria-label="First person office survival game">
       <Canvas
         shadows
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
         camera={{ position: [map.playerSpawn.x, 1.63, map.playerSpawn.z], fov: 74, near: 0.08, far: 130 }}
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false, depth: true }}
         onCreated={({ gl, camera }) => {
