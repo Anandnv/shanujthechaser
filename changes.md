@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-15 — Add standalone Malayalam voice cue
+
+- Generated `public/assets/audio/photo-ayakku.mp3` with the spoken line “ഫോട്ടോ അയക്ക്”.
+- Documented it as a standalone audio asset; existing gameplay audio behavior is unchanged.
+- Verification passed: `npm run typecheck`, `npm run test`, `npm run build`, and `git diff --check`.
+
 ## 2026-12-15 — Smooth desktop mouse look
 
 - Routed pointer-down handling through the window so it still attaches when the lazy-loaded canvas mounts after controls; request raw/unadjusted pointer movement with a standard-lock fallback and retain drag-to-look when lock is unavailable.
