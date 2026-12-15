@@ -54,6 +54,18 @@ movementInput.sprint = false;
 for (let i = 0; i < 90; i += 1) updateGame(movementState, map, movementInput, 'normal', 1 / 60);
 assert(movementState.player.stamina > 70, 'stamina should recover when not sprinting');
 
+const mouseLookState = createGameState(map);
+const mouseLookInput = createEmptyInput();
+mouseLookInput.lookX = 120;
+mouseLookInput.lookY = 30;
+updateGame(mouseLookState, map, mouseLookInput, 'normal', 1 / 60);
+const firstLookStep = mouseLookState.player.yaw;
+assert(firstLookStep > 0 && firstLookStep < 120 * mouseLookInput.lookSensitivity, 'mouse-look bursts should be eased over frames');
+assert(mouseLookInput.lookX > 0, 'unapplied mouse delta should remain queued instead of being lost');
+for (let frame = 0; frame < 10; frame += 1) updateGame(mouseLookState, map, mouseLookInput, 'normal', 1 / 60);
+assert(Math.abs(mouseLookState.player.yaw - 120 * mouseLookInput.lookSensitivity) < 0.001, 'smoothed mouse-look should preserve total horizontal rotation');
+assert(Math.abs(mouseLookState.player.pitch + 30 * mouseLookInput.lookSensitivity) < 0.001, 'smoothed mouse-look should preserve total vertical rotation');
+
 const chaseState = createGameState(map);
 const stillInput = createEmptyInput();
 let caught = false;

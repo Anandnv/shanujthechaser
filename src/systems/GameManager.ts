@@ -147,10 +147,15 @@ export function updateGame(state: GameState, map: OfficeMap, input: GameInput, d
   const enemy = state.enemy;
   const rules = DIFFICULTY_RULES[difficulty];
 
-  player.yaw += input.lookX * input.lookSensitivity;
-  player.pitch = clamp(player.pitch - input.lookY * input.lookSensitivity, -1.22, 1.22);
-  input.lookX = 0;
-  input.lookY = 0;
+  // Mouse hardware can deliver uneven bursts between frames; ease those pixel deltas
+  // over a few frames while preserving their total rotation to avoid both snaps and drift.
+  const lookResponse = 1 - Math.exp(-dt / 0.012);
+  const appliedLookX = input.lookX * lookResponse;
+  const appliedLookY = input.lookY * lookResponse;
+  input.lookX -= appliedLookX;
+  input.lookY -= appliedLookY;
+  player.yaw += appliedLookX * input.lookSensitivity;
+  player.pitch = clamp(player.pitch - appliedLookY * input.lookSensitivity, -1.22, 1.22);
 
   const inputLength = Math.hypot(input.moveX, input.moveY);
   const normalizedX = inputLength > 1 ? input.moveX / inputLength : input.moveX;

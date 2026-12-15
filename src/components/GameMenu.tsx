@@ -152,7 +152,7 @@ export function GameMenu({
           <p className="dialog-lead">There’s no exit plan. Keep moving, use the corners, and don’t burn all your stamina in the first corridor.</p>
           <div className="control-guide-grid">
             <article className="control-guide-card"><Keyboard size={20} /><strong>MOVE</strong><span>WASD or arrow keys</span></article>
-            <article className="control-guide-card"><MousePointer2 size={20} /><strong>LOOK</strong><span>Mouse · click to capture</span></article>
+            <article className="control-guide-card"><MousePointer2 size={20} /><strong>LOOK</strong><span>Click to lock mouse · drag if unavailable</span></article>
             <article className="control-guide-card"><Gauge size={20} /><strong>SPRINT</strong><span>Hold Shift · stamina refills while walking</span></article>
             <article className="control-guide-card"><ArrowRight size={20} /><strong>JUMP</strong><span>Spacebar · helps over small clutter</span></article>
             <article className="control-guide-card mobile-guide"><Smartphone size={20} /><strong>ON PHONE</strong><span>Left stick to move · swipe right side to look</span></article>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import type { GameInput } from '../systems/GameManager';
+import { requestPointerLock } from '../systems/PointerLock';
 
 const MOVEMENT_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright', ' ', 'shift']);
 
@@ -71,22 +72,13 @@ export function DesktopControls({ active, paused, input, canvasRef, sensitivity,
 
     const handlePointerDown = (event: PointerEvent) => {
       const canvas = canvasRef.current;
-      if (!activeRef.current || !canvas || event.pointerType === 'touch') return;
+      if (!activeRef.current || !canvas || !event.target || !canvas.contains(event.target as Node)) return;
+      if (event.pointerType === 'touch' || event.button !== 0) return;
+      event.preventDefault();
       canvas.focus({ preventScroll: true });
-      if (document.pointerLockElement !== canvas && typeof canvas.requestPointerLock === 'function') {
-        try {
-          const result = canvas.requestPointerLock();
-          if (result && typeof result.catch === 'function') void result.catch(() => undefined);
-        } catch {
-          // Drag-to-look below is the fallback for browsers that do not grant pointer lock.
-        }
-      }
+      requestPointerLock(canvas);
+      // Global pointermove also supports drag-to-look if pointer lock is unavailable.
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-      try {
-        canvas.setPointerCapture(event.pointerId);
-      } catch {
-        // Pointer capture is not supported by every embedded browser.
-      }
     };
 
     const handlePointerMove = (event: PointerEvent) => {
@@ -111,8 +103,7 @@ export function DesktopControls({ active, paused, input, canvasRef, sensitivity,
     window.addEventListener('keydown', handleKeyDown, { passive: false });
     window.addEventListener('keyup', handleKeyUp, { passive: false });
     window.addEventListener('mousemove', handleMouseMove);
-    const canvas = canvasRef.current;
-    canvas?.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', releaseDrag);
     window.addEventListener('pointercancel', releaseDrag);
@@ -122,7 +113,7 @@ export function DesktopControls({ active, paused, input, canvasRef, sensitivity,
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('mousemove', handleMouseMove);
-      canvas?.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', releaseDrag);
       window.removeEventListener('pointercancel', releaseDrag);

@@ -1,4 +1,4 @@
-import { Suspense, type MutableRefObject } from 'react';
+import { memo, Suspense, type MutableRefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Enemy } from './Enemy';
@@ -20,7 +20,7 @@ interface GameCanvasProps {
   onTelemetry: (telemetry: Telemetry) => void;
 }
 
-export function GameCanvas({ map, runtime, input, active, difficulty, audio, canvasRef, onCaught, onTelemetry }: GameCanvasProps) {
+export const GameCanvas = memo(function GameCanvas({ map, runtime, input, active, difficulty, audio, canvasRef, onCaught, onTelemetry }: GameCanvasProps) {
   return (
     <div className="scene-canvas" aria-label="First person office survival game">
       <Canvas
@@ -56,4 +56,4 @@ export function GameCanvas({ map, runtime, input, active, difficulty, audio, can
       </Canvas>
     </div>
   );
-}
+});

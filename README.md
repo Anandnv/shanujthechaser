@@ -25,7 +25,7 @@ Vite is configured to bind on `0.0.0.0` for the hosted preview. No backend, API 
 ### PC
 
 - **WASD** or **arrow keys** — move
-- **Mouse** — look around (click the game view to capture the pointer; drag-to-look is the fallback)
+- **Mouse** — look around (click the game view to lock the pointer; drag if pointer lock is unavailable)
 - **Shift** — sprint while stamina remains
 - **Space** — jump
 - **Escape** — pause / resume
@@ -78,6 +78,7 @@ src/
     GameManager.ts
     OfficeMap.ts
     Pathfinding.ts
+    PointerLock.ts
   App.tsx
   main.tsx
 public/assets/

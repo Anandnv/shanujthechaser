@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-15 — Smooth desktop mouse look
+
+- Routed pointer-down handling through the window so it still attaches when the lazy-loaded canvas mounts after controls; request raw/unadjusted pointer movement with a standard-lock fallback and retain drag-to-look when lock is unavailable.
+- Smoothed incoming mouse/touch look deltas over a short time constant while preserving total rotation, and memoized the 3D canvas so frequent HUD telemetry updates do not reconcile the scene.
+- Added smoke coverage for eased mouse-look deltas and updated desktop control guidance.
+- Verification passed: `npm run typecheck`, `npm run test`, and `npm run build`.
+
 ## 2026-12-15 — Portrait mobile and lighting update
 
 - Removed the landscape-only rotation overlay so touch gameplay starts and continues in portrait orientation.

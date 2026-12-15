@@ -6,6 +6,7 @@ import { MobileControls } from './components/MobileControls';
 import type { Telemetry } from './components/Player';
 import { AudioManager } from './systems/AudioManager';
 import { createOfficeMap } from './systems/OfficeMap';
+import { requestPointerLock } from './systems/PointerLock';
 import { createEmptyInput, createGameState, type Difficulty, type GameInput, type GameState } from './systems/GameManager';
 import './styles.css';
 
@@ -18,16 +19,6 @@ function readBestTime() {
     return Number(window.localStorage.getItem(BEST_KEY)) || 0;
   } catch {
     return 0;
-  }
-}
-
-function requestPointerLock(canvas: HTMLCanvasElement | null) {
-  if (!canvas || typeof canvas.requestPointerLock !== 'function') return;
-  try {
-    const result = canvas.requestPointerLock();
-    if (result && typeof result.catch === 'function') void result.catch(() => undefined);
-  } catch {
-    // The desktop controls retain drag-to-look as a fallback.
   }
 }
 
@@ -181,7 +172,7 @@ export default function App() {
 
       {!isTouch && screen === 'playing' && !pointerLocked && (
         <button className="pointer-hint" onClick={() => requestPointerLock(canvasRef.current)}>
-          <MousePointerHint /> Click the scene to capture your mouse
+          <MousePointerHint /> Click to lock · drag to look
         </button>
       )}
 
