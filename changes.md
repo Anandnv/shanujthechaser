@@ -1,8 +1,16 @@
 # Changes
 
+## 2026-12-15 — Expand first-person chase presentation
+
+- Added visible first-person sleeves, hands, legs, and shoes with gait sway and jump/catch reactions while retaining the uploaded-photo chaser.
+- Densified the lit city skyline outside the glass and shifted room lighting toward brighter pools with deeper hallway shadows.
+- Reworked the catch beat into an impact flash, gradual monochrome drain, camera roll, and near-floor collapse before game-over.
+- Kept the user’s Malayalam chant and added closer, near-continuous repetition to match the supplied chase overview.
+- Added regression coverage for the dense skyline and verified `npm run typecheck`, `npm run test`, `npm run build`, and `git diff --check`.
+
 ## 2026-12-15 — Add repeating Malayalam chaser chant
 
-- Wired `photo-ayakku.mp3` to repeat within 24 world units; the pause after each line shrinks from about 4.4 seconds to 2.5 seconds and the voice grows louder as the pursuer approaches.
+- Wired `photo-ayakku.mp3` to repeat within 24 world units; the pause after each line shrinks from about 0.65 seconds to 0.12 seconds, creating a near-continuous chant that grows louder as the pursuer approaches.
 - Added four delayed, quieter voice layers for a playful hall echo. At 4.25 units, the chant gives way to the existing “പഴംപൊരി ഉണ്ടോ ചേട്ടാ” cue, once per run.
 - Kept all voice playback optional and added smoke checks for proximity gain and chant cadence.
 - Verification passed: `npm run typecheck`, `npm run test`, `npm run build`, and `git diff --check`.

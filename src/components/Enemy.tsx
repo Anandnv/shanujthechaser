@@ -56,11 +56,13 @@ export function Enemy({ map, runtime }: EnemyProps) {
     let scale = 1 + clamp01((28 - state.distance) / 28) * 0.58;
 
     if (state.status === 'scare') {
+      const fall = clamp01(state.scareTime / 1.35);
       const forwardX = Math.sin(state.player.yaw);
       const forwardZ = -Math.cos(state.player.yaw);
-      x = state.player.x + forwardX * 0.8;
-      z = state.player.z + forwardZ * 0.8;
-      centerY = state.player.feetY + 1.64;
+      const lunge = 0.8 - fall * 0.12;
+      x = state.player.x + forwardX * lunge;
+      z = state.player.z + forwardZ * lunge;
+      centerY = state.player.feetY + 1.64 - fall * 0.86;
       directionX = -forwardX;
       directionZ = -forwardZ;
       scale = 2.03 + clamp01(state.scareTime / 0.6) * 0.45;

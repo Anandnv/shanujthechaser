@@ -131,7 +131,7 @@ export default function App() {
     jumpscareTimer.current = window.setTimeout(() => {
       audio.setPaused(true);
       setScreen('gameover');
-    }, 1180);
+    }, 1600);
   }, [audio]);
 
   const toggleMute = useCallback(() => {

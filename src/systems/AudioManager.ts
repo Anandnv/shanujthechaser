@@ -4,10 +4,10 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
 export const CHANT_RANGE = 24;
 export const TAUNT_RANGE = 4.25;
 const TAUNT_MAX_DURATION_MS = 2000;
-const CHANT_ECHO_DELAYS_MS = [220, 470, 760, 1080] as const;
-const CHANT_ECHO_LEVELS = [0.42, 0.28, 0.18, 0.11] as const;
-const CHANT_REPEAT_FAR_SECONDS = 4.4;
-const CHANT_REPEAT_NEAR_SECONDS = 2.5;
+const CHANT_ECHO_DELAYS_MS = [180, 370, 600, 860] as const;
+const CHANT_ECHO_LEVELS = [0.4, 0.26, 0.16, 0.09] as const;
+const CHANT_REPEAT_FAR_SECONDS = 0.65;
+const CHANT_REPEAT_NEAR_SECONDS = 0.12;
 
 export function getChantGain(distance: number) {
   const approach = clamp(1 - distance / CHANT_RANGE, 0, 1);

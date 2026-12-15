@@ -18,7 +18,7 @@ npm run build
 npm run preview
 ```
 
-Vite is configured to bind on `0.0.0.0` for the hosted preview. No backend, API key, external game service, or audio download is required.
+Vite is configured to bind on `0.0.0.0` for the hosted preview. No backend, API key, or external game service is required; optional voice clips are bundled under `public/assets/audio/`.
 
 ## Controls
 
@@ -43,11 +43,12 @@ Movement and camera touch input are independent, so the stick and look swipe can
 ## Gameplay
 
 - Select **Normal**, **Hard**, or **Nightmare** before starting.
-- Explore connected office wings, a long central corridor, meeting spaces, server/records areas, reception, elevators, windows, workstations, furniture, and a stairwell. Ceiling fixtures and evenly distributed fill lights keep rooms readable without losing the horror atmosphere.
+- Explore connected office wings, a long central corridor, meeting spaces, server/records areas, reception, elevators, windows, workstations, furniture, and a stairwell. The glass perimeter looks onto a denser night skyline; brighter room/window-side light pools contrast with dimmer hallway corners.
 - The pursuer follows an A* route with both blocked-cell and swept-collider edge checks, and replans as you move. Player and pursuer collide with walls and furniture; the enemy does not teleport.
+- First-person forearms, hands, pant legs, and shoes stay near the bottom of the view, swaying with the walk/sprint cycle and lifting on jumps.
 - Walk to recover stamina. Sprint bursts create space, but the chaser accelerates with distance and elapsed time.
 - Survival time is saved as a local best in `localStorage`. Restart resets the player, enemy, timer and stamina without refreshing the page.
-- The caught sequence brings the photographed face close, shakes/desaturates the scene, plays a generated stinger and then shows survival time plus a restart/main-menu choice.
+- A catch lands with a quick impact flash, then drains the scene to monochrome as the camera rolls and falls to near floor level; the uploaded-photo chaser stays in view before the results screen.
 
 ## Face asset and replacing it
 

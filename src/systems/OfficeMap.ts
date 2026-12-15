@@ -325,14 +325,49 @@ export function createOfficeMap(): OfficeMap {
     addBox('glow', elevatorX, 2.98, elevatorZ + 0.25, 0.28, 0.12, 0.06, 0xa83e37);
   }
 
-  // A few distant towers outside the glass: simple geometry, deliberately muted so the office remains the focus.
+  // Dense, softly lit city blocks outside the windows. Warm/cool facade lights give each side depth at night.
+  const skylineColors = [0x222f34, 0x2d3b40, 0x384542, 0x26363b];
+  const windowColors = [0x9b936d, 0x6d8a88, 0x526b65, 0xc2a36e];
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 9; i += 1) {
-      const z = -43 + i * 10.5;
-      const x = side * (70 + (i % 3) * 4.5);
-      const height = 8 + ((i * 13) % 11);
-      addBox('skyline', x, height / 2 - 1.2, z, 7 + (i % 3) * 2.2, height, 6.5, [0x293b42, 0x34464b, 0x45504d][i % 3]);
-      addBox('skyline', x - side * 3.65, height / 2 - 1.2, z, 0.03, height * 0.82, 0.08, 0x9c8455);
+    for (let i = 0; i < 18; i += 1) {
+      const width = 8 + (i % 4) * 1.65;
+      const depth = 7.5 + (i % 3) * 0.8;
+      const height = 10 + ((i * 13) % 17);
+      const x = side * (70 + (i % 3) * 8.2);
+      const z = -58 + i * 6.7;
+      const centerY = height / 2 - 1.2;
+      addBox('skyline', x, centerY, z, width, height, depth, skylineColors[i % skylineColors.length]);
+      const facadeX = x - side * (width / 2 + 0.04);
+      const rows = Math.max(4, Math.floor(height / 2.4));
+      for (let row = 0; row < rows; row += 1) {
+        for (let column = 0; column < 3; column += 1) {
+          if ((i + row * 2 + column) % 5 === 0) continue;
+          const y = 0.45 + row * (height - 2.2) / rows;
+          const windowZ = z - depth * 0.3 + column * depth * 0.3;
+          addBox('skyline', facadeX, y, windowZ, 0.055, 0.28, 0.42, windowColors[(i + row + column) % windowColors.length]);
+        }
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 16; i += 1) {
+      const width = 8 + (i % 3) * 2.3;
+      const depth = 7 + (i % 4) * 1.1;
+      const height = 9 + ((i * 7) % 19);
+      const x = -59 + i * 7.8;
+      const z = side * (60 + (i % 2) * 8.5);
+      const centerY = height / 2 - 1.2;
+      addBox('skyline', x, centerY, z, width, height, depth, skylineColors[(i + 1) % skylineColors.length]);
+      const facadeZ = z - side * (depth / 2 + 0.04);
+      const rows = Math.max(4, Math.floor(height / 2.4));
+      for (let row = 0; row < rows; row += 1) {
+        for (let column = 0; column < 3; column += 1) {
+          if ((i + row + column * 2) % 5 === 0) continue;
+          const y = 0.45 + row * (height - 2.2) / rows;
+          const windowX = x - width * 0.3 + column * width * 0.3;
+          addBox('skyline', windowX, y, facadeZ, 0.42, 0.28, 0.055, windowColors[(i + row + column + 1) % windowColors.length]);
+        }
+      }
     }
   }
 

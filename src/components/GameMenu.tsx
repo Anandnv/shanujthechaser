@@ -74,10 +74,10 @@ export function GameMenu({
   if (screen === 'jumpscare') {
     return (
       <div className="jumpscare-screen" aria-live="assertive" aria-label="You have been caught">
-        <div className="scare-flash" />
+        <div className="impact-flash" />
+        <div className="impact-vignette" />
         <div className="scare-lines" />
-        <img src="/assets/chaser_face.png" alt="The office chaser" className="scare-face" />
-        <div className="scare-warning">TOO SLOW</div>
+        <div className="scare-warning">CAUGHT</div>
       </div>
     );
   }
@@ -179,7 +179,7 @@ export function GameMenu({
           </div>
           <label className="range-setting"><span>MASTER VOLUME <b>{Math.round(volume * 100)}%</b></span><input type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => setVolume(Number(event.target.value))} /></label>
           <label className="range-setting"><span>MOUSE SENSITIVITY <b>{sensitivity.toFixed(3)}</b></span><input type="range" min="0.001" max="0.005" step="0.0001" value={sensitivity} onChange={(event) => setSensitivity(Number(event.target.value))} /></label>
-          <div className="settings-footnote"><span className="status-led" /> No downloaded audio required. All effects are generated in your browser.</div>
+          <div className="settings-footnote"><span className="status-led" /> Voice clips are bundled locally; ambience and effects are synthesized in your browser.</div>
           <button className="primary-button settings-done" onClick={onBack}><span>DONE</span><Check size={18} /></button>
         </section>
       </div>

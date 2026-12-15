@@ -43,7 +43,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--acid); outl
 .scene-loading { position: absolute; z-index: 6; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; background: radial-gradient(ellipse at 50% 52%, #1a241d, #101613 67%); color: #d9e2c8; font: 9px var(--mono); letter-spacing: .17em; }
 .scene-loading small { color: #77847a; font-size: 7px; }
 .loading-spinner { width: 29px; height: 29px; margin-bottom: 8px; border: 1px solid rgba(216, 239, 130, .22); border-top-color: var(--acid); border-radius: 50%; animation: loading-spin .8s linear infinite; }
-.is-scare .scene-canvas { filter: saturate(.55) contrast(1.12); animation: scene-shake .09s infinite alternate; }
+.is-scare .scene-canvas { filter: saturate(.55) contrast(1.12); animation: scene-shake .09s 5 alternate, scene-drain 1.35s ease-out forwards; }
 
 /* Main menu */
 .menu-overlay {
@@ -220,21 +220,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--acid); outl
 .gameover-card .primary-button { width: 100%; justify-content: space-between; }
 .gameover-card .text-button { display: block; margin: 12px auto 0; }
 
-/* Jumpscare and rotation warning */
-.jumpscare-screen { position: absolute; z-index: 100; inset: 0; display: grid; place-items: center; overflow: hidden; background: #19090a; animation: scare-screen .16s steps(2, end) infinite; }
-.scare-face { position: absolute; z-index: 2; width: min(84vw, 90vh); height: min(116vh, 128vw); object-fit: contain; filter: contrast(1.2) saturate(1.24) sepia(.1); animation: scare-pop 1.12s cubic-bezier(.16,.78,.2,1) both; }
-.scare-flash { position: absolute; z-index: 1; inset: 0; background: radial-gradient(ellipse at 50% 43%, rgba(170, 32, 35, .22), rgba(85, 3, 9, .7) 75%); animation: scare-flash .22s steps(2) infinite; }
-.scare-lines { position: absolute; z-index: 3; inset: 0; opacity: .16; background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, .55) 4px 5px); mix-blend-mode: multiply; pointer-events: none; }
-.scare-warning { position: absolute; z-index: 4; bottom: 10%; padding: 10px 16px; border: 1px solid rgba(249, 93, 81, .55); background: rgba(14, 1, 2, .72); color: #ffaaa0; font: 10px var(--mono); letter-spacing: .34em; animation: blink .12s steps(2) infinite; }
+/* Impact flash, desaturation and collapse at the moment the chaser catches the player. */
+.jumpscare-screen { position: absolute; z-index: 100; inset: 0; overflow: hidden; background: transparent; pointer-events: none; }
+.impact-flash { position: absolute; z-index: 1; inset: 0; background: #f4eee3; mix-blend-mode: screen; animation: impact-flash .2s steps(2, end) both; }
+.impact-vignette { position: absolute; z-index: 1; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 48%, transparent 12%, rgba(0, 0, 0, .82) 100%); animation: impact-vignette 1.35s ease-out both; }
+.scare-lines { position: absolute; z-index: 2; inset: 0; opacity: .1; background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, .55) 4px 5px); mix-blend-mode: multiply; pointer-events: none; }
+.scare-warning { position: absolute; z-index: 3; left: 50%; bottom: 10%; padding: 9px 15px; transform: translateX(-50%); border: 1px solid rgba(238, 238, 220, .36); background: rgba(8, 10, 10, .42); color: rgba(247, 246, 230, .88); font: 9px var(--mono); letter-spacing: .34em; text-shadow: 0 2px 8px #000; animation: impact-warning 1.2s ease-out both; }
 
 @keyframes loading-spin { to { transform: rotate(360deg); } }
 @keyframes live-pulse { 50% { opacity: .4; box-shadow: 0 0 1px transparent; } }
 @keyframes radar-ping { 50% { transform: scale(1.06); box-shadow: 0 0 16px rgba(239, 96, 87, .22); } }
 @keyframes blink { 50% { opacity: .38; } }
 @keyframes scene-shake { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
-@keyframes scare-pop { 0% { opacity: 0; transform: scale(.46) rotate(-8deg); } 18% { opacity: 1; transform: scale(1.2) rotate(3deg); } 40% { transform: scale(1.06) rotate(-2deg); } 100% { transform: scale(1.25) rotate(1deg); } }
-@keyframes scare-flash { 0% { opacity: .34; } 50% { opacity: .8; } 100% { opacity: .48; } }
-@keyframes scare-screen { 0% { transform: translate(0, 0); } 25% { transform: translate(3px, -2px); } 50% { transform: translate(-2px, 1px); } 75% { transform: translate(1px, 2px); } }
+@keyframes scene-drain { 0% { filter: saturate(.48) contrast(1.24) brightness(1.08); } 24% { filter: grayscale(.35) saturate(.36) contrast(1.32) brightness(.92); } 100% { filter: grayscale(1) saturate(0) contrast(1.18) brightness(.68); } }
+@keyframes impact-flash { 0% { opacity: 0; } 10% { opacity: .86; } 23% { opacity: .12; } 100% { opacity: 0; } }
+@keyframes impact-vignette { 0% { opacity: .08; } 28% { opacity: .7; } 100% { opacity: .58; } }
+@keyframes impact-warning { 0% { opacity: 0; transform: translate(-50%, 8px); } 14% { opacity: 1; transform: translate(-50%, 0); } 70% { opacity: .78; } 100% { opacity: 0; transform: translate(-50%, 12px); } }
 
 @media (min-width: 1500px) {
   .menu-shell { max-width: 1510px; }

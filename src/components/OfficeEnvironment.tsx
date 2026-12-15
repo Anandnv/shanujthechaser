@@ -53,8 +53,9 @@ function FlickeringLights({ positions }: { positions: Array<[number, number, num
     lights.current.forEach((light, index) => {
       if (!light) return;
       const wave = Math.sin(time * (5.4 + index * 0.27) + index * 2.13);
-      const flicker = wave > 0.984 && ((Math.floor(time * 1.6) + index) % 3 === 0) ? 0.12 : 1;
-      light.intensity = (0.94 + (Math.sin(time * 0.55 + index) + 1) * 0.16) * flicker;
+      const flicker = wave > 0.984 && ((Math.floor(time * 1.6) + index) % 3 === 0) ? 0.08 : 1;
+      const baseIntensity = index % 5 === 0 ? 1.34 : index % 3 === 0 ? 0.82 : 1.02;
+      light.intensity = (baseIntensity + (Math.sin(time * 0.55 + index) + 1) * 0.12) * flicker;
     });
   });
   return (
@@ -64,10 +65,10 @@ function FlickeringLights({ positions }: { positions: Array<[number, number, num
           key={`${position[0]}-${position[2]}`}
           ref={(light) => { lights.current[index] = light; }}
           position={position}
-          color={index % 3 === 0 ? '#d2e0bd' : '#d9d8b7'}
-          intensity={1.2}
-          distance={19}
-          decay={1.55}
+          color={index % 5 === 0 ? '#e2c89a' : index % 3 === 0 ? '#b7d0d1' : '#d2dfbd'}
+          intensity={index % 5 === 0 ? 1.34 : index % 3 === 0 ? 0.82 : 1.02}
+          distance={index % 4 === 0 ? 21 : 16}
+          decay={1.65}
         />
       ))}
     </>
@@ -92,8 +93,8 @@ export function OfficeEnvironment({ map }: { map: OfficeMap }) {
     <>
       <color attach="background" args={['#111916']} />
       <fog attach="fog" args={['#111916', 16, 96]} />
-      <ambientLight color="#c1d0bb" intensity={0.88} />
-      <directionalLight position={[7, 12, 9]} color="#fff0d4" intensity={0.84} castShadow shadow-mapSize-width={512} shadow-mapSize-height={512} />
+      <ambientLight color="#aebdb5" intensity={0.58} />
+      <directionalLight position={[7, 12, 9]} color="#e5dfcb" intensity={0.52} castShadow shadow-mapSize-width={512} shadow-mapSize-height={512} />
       <FlickeringLights positions={lightingPositions} />
 
       <mesh geometry={geometries.floor} receiveShadow>
@@ -121,7 +122,7 @@ export function OfficeEnvironment({ map }: { map: OfficeMap }) {
         <meshStandardMaterial vertexColors color="#a1c0b4" transparent opacity={0.24} roughness={0.16} metalness={0.18} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <mesh geometry={geometries.skyline}>
-        <meshStandardMaterial vertexColors roughness={1} metalness={0} />
+        <meshBasicMaterial vertexColors toneMapped={false} fog={false} />
       </mesh>
     </>
   );

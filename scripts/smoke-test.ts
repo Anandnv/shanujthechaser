@@ -6,6 +6,8 @@ import { cellToWorld, createOfficeMap, worldToCell } from '../src/systems/Office
 import { findPath } from '../src/systems/Pathfinding';
 
 const map = createOfficeMap();
+const skylineBoxes = map.boxes.filter((box) => box.layer === 'skyline');
+assert(skylineBoxes.length > 500, 'the office windows should look onto a dense, lit city skyline');
 const start = worldToCell(map.enemySpawn.x, map.enemySpawn.z);
 const goal = worldToCell(map.playerSpawn.x, map.playerSpawn.z);
 const route = findPath(map, start, goal);
@@ -184,7 +186,7 @@ async function verifyVoicePlayback() {
     await Promise.resolve();
     audio.update(player, { x: 8, z: 0 }, 8, 1 / 60);
     assert(chant.volume > farVolume, 'the active chant volume should rise while the chaser approaches');
-    const firstEchoTimer = [...scheduled.entries()].find(([, timer]) => timer.delay === 220);
+    const firstEchoTimer = [...scheduled.entries()].find(([, timer]) => timer.delay === 180);
     assert(firstEchoTimer, 'a delayed hall-echo layer should be scheduled for each chant');
     scheduled.delete(firstEchoTimer[0]);
     firstEchoTimer[1].callback();
